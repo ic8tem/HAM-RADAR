@@ -4,19 +4,19 @@
 
 ![HAM-RADAR](docs/schermata.png)
 
-HAM-RADAR trova da solo il nuovo software per radioamatori: cerca su GitHub, GitLab, Codeberg, Bing e DuckDuckGo, tiene un archivio e segna in rosso quello che non hai ancora visto.
+Trova da solo il nuovo software per radioamatori: cerca su GitHub, GitLab, Codeberg, Bing e DuckDuckGo, tiene un archivio e segna in rosso quello che non hai ancora visto. Modi digitali, rotori, CAT, decoder CW, log per contest: le categorie si possono modificare.
 
-- **Cinque categorie, tutte modificabili:** modi digitali, rotori, CAT, decoder CW, log per contest. Si possono cambiare le parole cercate e quelle escluse.
 - **Scansioni automatiche:** all'avvio e ogni sei ore, oppure quando vuoi.
-- **Archivio:** «visto», «preferito», «ignora», filtri per testo e fonte, esportazione CSV.
-- **Leggero:** un solo eseguibile senza librerie esterne; la finestra usa il browser già presente.
-- **Privato:** gira solo sul tuo computer e risponde solo alla propria pagina. Il token GitHub, facoltativo, resta nel file delle impostazioni.
+- **Archivio:** visto, preferito, ignora; filtri per testo e per fonte; esportazione CSV.
+- **Leggero e privato:** un solo file che usa il browser già presente, gira solo sul tuo computer e risponde solo alla propria pagina.
+
+**Attenzione:** il programma non controlla il software che trova. Prima di scaricare qualcosa guarda chi lo pubblica: su GitHub ci sono anche copie false di programmi noti.
 
 [Scarica l'ultima versione](https://github.com/ic8tem/HAM-RADAR/releases/latest). Istruzioni: [LEGGIMI.txt](LEGGIMI.txt).
 
 | Sistema | File |
 |---|---|
-| Windows 10/11 (64 bit, 32 bit, ARM) | `windows-x64.zip`, `windows-x86.zip`, `windows-arm64.zip` |
+| Windows 10/11 | `windows-x64.zip`, `windows-x86.zip`, `windows-arm64.zip` |
 | Windows 7/8 | `windows7-x64.zip`, `windows7-x86.zip` |
 | macOS 13+ (M1-M4 / Intel) | `mac-apple-silicon.zip`, `mac-intel.zip` |
 | macOS 10.13–12 (Intel) | `mac-legacy-intel.zip` |
@@ -33,19 +33,19 @@ Costantino Cerrotta IC8TEM · ic8tem@gmail.com · [QRZ](https://www.qrz.com/db/i
 
 ## English
 
-HAM-RADAR finds new amateur radio software for you: it searches GitHub, GitLab, Codeberg, Bing and DuckDuckGo, keeps an archive and marks in red what you have not seen yet. The interface is in Italian.
+Finds new amateur radio software for you: it searches GitHub, GitLab, Codeberg, Bing and DuckDuckGo, keeps an archive and marks in red what you have not seen yet. Digital modes, rotators, CAT, CW decoders, contest loggers: the categories can be edited. The interface is in Italian.
 
-- **Five categories, all editable:** digital modes, rotators, CAT, CW decoders, contest loggers. You can change the words searched for and the words excluded.
 - **Automatic scans:** at start-up and every six hours, or whenever you want.
-- **Archive:** "seen", "favourite", "ignore", filters by text and source, CSV export.
-- **Light:** a single executable with no external libraries; the window uses the browser you already have.
-- **Private:** it runs only on your computer and answers only its own page. The optional GitHub token stays in the settings file.
+- **Archive:** seen, favourite, ignore; filters by text and by source; CSV export.
+- **Light and private:** a single file that uses the browser you already have, runs only on your computer and answers only its own page.
 
-[Download the latest release](https://github.com/ic8tem/HAM-RADAR/releases/latest).
+**Take care:** the program does not check the software it finds. Before downloading anything, look at who publishes it: GitHub also hosts fake copies of well-known programs.
+
+[Download the latest release](https://github.com/ic8tem/HAM-RADAR/releases/latest)
 
 | System | File |
 |---|---|
-| Windows 10/11 (64 bit, 32 bit, ARM) | `windows-x64.zip`, `windows-x86.zip`, `windows-arm64.zip` |
+| Windows 10/11 | `windows-x64.zip`, `windows-x86.zip`, `windows-arm64.zip` |
 | Windows 7/8 | `windows7-x64.zip`, `windows7-x86.zip` |
 | macOS 13+ (M1-M4 / Intel) | `mac-apple-silicon.zip`, `mac-intel.zip` |
 | macOS 10.13–12 (Intel) | `mac-legacy-intel.zip` |

@@ -455,6 +455,11 @@ func searchDDG(q string, days int) ([]Item, error) {
 		}
 		out = append(out, Item{Source: "Web (DDG)", Title: stripTags(m[2]), URL: link, Description: stripTags(m[3])})
 	}
+	// (Claude, 29/12/2026) quando sospetta un robot DuckDuckGo risponde con una verifica, non con un errore:
+	// senza questo controllo la fonte dava zero risultati senza dirlo.
+	if len(out) == 0 && strings.Contains(strings.ToLower(string(b)), "anomaly") {
+		return nil, errors.New("limite: DuckDuckGo chiede una verifica, riprovare più tardi")
+	}
 	return out, nil
 }
 

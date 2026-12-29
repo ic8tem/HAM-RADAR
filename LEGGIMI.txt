@@ -18,6 +18,9 @@ Fonti: GitHub, GitLab, Codeberg, Bing, DuckDuckGo.
 Categorie predefinite (modificabili in Impostazioni): modi digitali, rotori, CAT, decoder CW, log contest.
 Novità segnate in rosso; «visto», «★ preferito», «ignora»; esportazione CSV (separatore ;).
 
+ATTENZIONE: il programma non controlla il software che trova. Prima di scaricare qualcosa guarda chi lo
+pubblica: su GitHub ci sono anche copie false di programmi noti.
+
 Dati e impostazioni (settings.json, items.json, hamradar.log)
   Windows   %APPDATA%\HAM-RADAR
   Mac       ~/Library/Application Support/HAM-RADAR

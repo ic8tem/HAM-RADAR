@@ -180,3 +180,10 @@ func TestPrimaImpostazione(t *testing.T) {
 		t.Error(string(b))
 	}
 }
+
+func TestDDGVerifica(t *testing.T) {
+	setup(t, func(*http.Request) (int, string) { return 202, `<div class="anomaly-modal__title">` })
+	if _, err := searchDDG("cw", 30); err == nil || !strings.Contains(err.Error(), "limite") {
+		t.Error("verifica di DuckDuckGo non segnalata", err)
+	}
+}
