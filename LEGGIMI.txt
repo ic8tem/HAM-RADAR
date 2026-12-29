@@ -1,6 +1,8 @@
 HAM-RADAR 1.1 — scopritore di nuovo software radioamatoriale
 =============================================================
 Costantino Cerrotta IC8TEM — ic8tem@gmail.com
+Licenza: GNU GPL v3 (vedi LICENSE). Programma gratuito, senza alcuna garanzia.
+Sorgente: https://github.com/ic8tem/HAM-RADAR
 
 Avvio
   Windows   doppio clic su HAM-RADAR.exe (nessuna installazione)

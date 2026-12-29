@@ -1,4 +1,6 @@
 // HAM-RADAR — scopritore di nuovo software radioamatoriale.
+// Copyright (C) 2026 Costantino Cerrotta IC8TEM. Licenza GPL v3, vedi LICENSE.
+
 package main
 
 import (
@@ -27,7 +29,7 @@ var uiFS embed.FS
 
 const (
 	appName    = "HAM-RADAR"
-	appVersion = "1.1.0"
+	appVersion = "1.1.1"
 	listenAddr = "127.0.0.1:47844"
 )
 

@@ -28,7 +28,7 @@ Trova da solo il nuovo software per radioamatori: cerca su GitHub, GitLab, Codeb
 | Alpine, Linux | `linux-*.tar.gz` + `./installa.sh` |
 | FreeBSD, OpenBSD, NetBSD (sperimentali) | `freebsd-*.tar.gz`, `openbsd-*.tar.gz`, `netbsd-*.tar.gz` |
 
-Costantino Cerrotta IC8TEM · ic8tem@gmail.com · [QRZ](https://www.qrz.com/db/ic8tem) · [Ko-fi](https://ko-fi.com/ic8tem)
+GNU GPL v3 · Costantino Cerrotta IC8TEM · ic8tem@gmail.com · [QRZ](https://www.qrz.com/db/ic8tem) · [Ko-fi](https://ko-fi.com/ic8tem)
 
 <a id="english"></a>
 
@@ -58,4 +58,4 @@ Finds new amateur radio software for you: it searches GitHub, GitLab, Codeberg, 
 | Alpine, Linux | `linux-*.tar.gz` + `./installa.sh` |
 | FreeBSD, OpenBSD, NetBSD (experimental) | `freebsd-*.tar.gz`, `openbsd-*.tar.gz`, `netbsd-*.tar.gz` |
 
-Costantino Cerrotta IC8TEM · ic8tem@gmail.com · [QRZ](https://www.qrz.com/db/ic8tem) · [Ko-fi](https://ko-fi.com/ic8tem)
+GNU GPL v3 · Costantino Cerrotta IC8TEM · ic8tem@gmail.com · [QRZ](https://www.qrz.com/db/ic8tem) · [Ko-fi](https://ko-fi.com/ic8tem)

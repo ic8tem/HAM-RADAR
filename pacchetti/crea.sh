@@ -18,7 +18,7 @@ go_build() { # so arch arm uscita [ldflags]
 windows() { # nome arch
   local d="$W/$1/HAM-RADAR"; mkdir -p "$d"
   go_build windows "$2" "" "$d/HAM-RADAR.exe" "-H windowsgui"
-  sed 's/$/\r/' LEGGIMI.txt > "$d/LEGGIMI.txt"
+  sed 's/$/\r/' LEGGIMI.txt > "$d/LEGGIMI.txt"; cp LICENSE "$d/LICENSE.txt"
   (cd "$W/$1" && rm -f "$OUT/HAM-RADAR-$VER-$1.zip" && zip -qr "$OUT/HAM-RADAR-$VER-$1.zip" HAM-RADAR)
 }
 mac() { # nome arch versione-minima
@@ -28,13 +28,13 @@ mac() { # nome arch versione-minima
   cp pacchetti/icona.icns "$a/Resources/"
   # firma locale ("ad hoc"): senza, sui Mac M1-M4 l'app risulta danneggiata
   if command -v codesign >/dev/null; then codesign --force -s - "$W/$1/HAM-RADAR.app"; else echo "   (non firmata: codesign c'è solo su Mac)"; fi
-  cp LEGGIMI.txt "$W/$1/"
-  (cd "$W/$1" && rm -f "$OUT/HAM-RADAR-$VER-$1.zip" && zip -qry "$OUT/HAM-RADAR-$VER-$1.zip" HAM-RADAR.app LEGGIMI.txt)
+  cp LEGGIMI.txt LICENSE "$W/$1/"
+  (cd "$W/$1" && rm -f "$OUT/HAM-RADAR-$VER-$1.zip" && zip -qry "$OUT/HAM-RADAR-$VER-$1.zip" HAM-RADAR.app LEGGIMI.txt LICENSE)
 }
 unix() { # nome so arch arm  -> tar.gz con installa.sh
   local d="$W/$1/ham-radar-$VER"; mkdir -p "$d"
   go_build "$2" "$3" "$4" "$d/ham-radar"
-  cp pacchetti/installa.sh pacchetti/ham-radar.desktop LEGGIMI.txt "$d/"; cp pacchetti/icona.png "$d/ham-radar.png"
+  cp pacchetti/installa.sh pacchetti/ham-radar.desktop LEGGIMI.txt LICENSE "$d/"; cp pacchetti/icona.png "$d/ham-radar.png"
   chmod 755 "$d/installa.sh"
   tar --owner=0 --group=0 -C "$W/$1" -czf "$OUT/ham-radar-$VER-$1.tar.gz" "ham-radar-$VER"
 }
@@ -44,9 +44,11 @@ root() { # nome cartella : albero /usr dal pacchetto già compilato
   install -Dm644 "$s/ham-radar.desktop" "$r/usr/share/applications/ham-radar.desktop"
   install -Dm644 "$s/ham-radar.png" "$r/usr/share/icons/hicolor/256x256/apps/ham-radar.png"
   install -Dm644 LEGGIMI.txt "$r/usr/share/doc/ham-radar/LEGGIMI.txt"
+  install -Dm644 LICENSE "$r/usr/share/licenses/ham-radar/LICENSE"
 }
 deb() { # nome arch-debian
   local r="$W/deb-$2"; root "$1" "$r"; mkdir -p "$r/DEBIAN"
+  printf 'HAM-RADAR\nCopyright (C) 2026 Costantino Cerrotta IC8TEM\nLicense: GPL-3, /usr/share/common-licenses/GPL-3\n' > "$r/usr/share/doc/ham-radar/copyright"
   cat > "$r/DEBIAN/control" <<C
 Package: ham-radar
 Version: $VER
@@ -72,7 +74,7 @@ Name: ham-radar
 Version: $VER
 Release: 1
 Summary: Finds new amateur radio software on the web
-License: ${LICENZA:-Freeware}
+License: GPL-3.0-only
 URL: https://github.com/ic8tem/HAM-RADAR
 Requires: xdg-utils, ca-certificates
 AutoReqProv: no
@@ -89,6 +91,7 @@ cp -a $r/tree/. %{buildroot}/
 /usr/share/applications/ham-radar.desktop
 /usr/share/icons/hicolor/256x256/apps/ham-radar.png
 /usr/share/doc/ham-radar
+/usr/share/licenses/ham-radar
 C
   rpmbuild -bb --quiet --target "$2" --define "_topdir $r/top" --define "_rpmdir $OUT" \
     --define "_rpmfilename ham-radar-$VER-1.%%{ARCH}.rpm" "$r/ham-radar.spec"
@@ -105,7 +108,7 @@ builddate = $t
 packager = Costantino Cerrotta IC8TEM <ic8tem@gmail.com>
 size = $(du -sb "$r/usr" | cut -f1)
 arch = $2
-license = ${LICENZA:-custom}
+license = GPL-3.0-only
 depend = ca-certificates
 depend = xdg-utils
 optdepend = chromium: finestra senza barre / window without browser bars
