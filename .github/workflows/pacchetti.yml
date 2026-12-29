@@ -1,0 +1,76 @@
+name: Pacchetti
+# Ad ogni push: solo controlli e test.
+# I pacchetti si creano a mano (Actions > Pacchetti > Run workflow) o con un tag v*, che pubblica anche la release.
+on:
+  push:
+    branches: [main]
+    tags: ['v*']
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.27.x', cache: false }
+      - run: go vet ./...
+      - run: go test ./...
+
+  linux:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Il tag deve corrispondere alla versione del programma
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -q "appVersion = \"${GITHUB_REF_NAME#v}\"" main.go
+      - run: sudo apt-get update && sudo apt-get install -y rpm zip
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.27.x', cache: false }
+      - run: bash pacchetti/crea.sh
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.20.14', cache: false }
+      - run: bash pacchetti/crea.sh windows7
+      - uses: actions/upload-artifact@v4
+        with: { name: pacchetti-linux, path: dist/ }
+
+  mac:
+    if: github.event_name == 'workflow_dispatch' || startsWith(github.ref, 'refs/tags/v')
+    needs: test
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v5
+      - name: Il tag deve corrispondere alla versione del programma
+        if: startsWith(github.ref, 'refs/tags/v')
+        run: grep -q "appVersion = \"${GITHUB_REF_NAME#v}\"" main.go
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.27.x', cache: false }
+      - run: bash pacchetti/crea.sh mac
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.20.14', cache: false }
+      - run: bash pacchetti/crea.sh mac-vecchi
+      - uses: actions/upload-artifact@v4
+        with: { name: pacchetti-mac, path: dist/ }
+
+  release:
+    if: startsWith(github.ref, 'refs/tags/v')
+    needs: [linux, mac]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with: { pattern: pacchetti-*, path: dist, merge-multiple: true }
+      - run: cd dist && sha256sum * > SHA256SUMS.txt && cat SHA256SUMS.txt
+      - run: gh release create "$GITHUB_REF_NAME" dist/* --repo "$GITHUB_REPOSITORY" --title "HAM-RADAR ${GITHUB_REF_NAME#v}" --generate-notes
+        env:
+          GH_TOKEN: ${{ github.token }}

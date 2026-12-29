@@ -1,0 +1,11 @@
+[Desktop Entry]
+Type=Application
+Name=HAM-RADAR
+GenericName=Amateur radio software finder
+Comment=Finds new amateur radio software on the web
+Comment[it]=Trova il nuovo software radioamatoriale in rete
+Exec=ham-radar
+Icon=ham-radar
+Terminal=false
+Categories=Network;HamRadio;
+StartupWMClass=ham-radar

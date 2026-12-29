@@ -14,7 +14,6 @@ import (
 	"net/http"
 	"net/url"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"regexp"
 	"sort"
@@ -28,7 +27,7 @@ var uiFS embed.FS
 
 const (
 	appName    = "HAM-RADAR"
-	appVersion = "1.0.0"
+	appVersion = "1.1.0"
 	listenAddr = "127.0.0.1:47844"
 )
 
@@ -92,14 +91,16 @@ type Status struct {
 }
 
 var (
-	mu       sync.Mutex
-	settings Settings
-	db       DB
-	status   Status
-	dataDir  string
-	lastPing = time.Now()
-	gotPing  bool
-	client   = &http.Client{Timeout: 25 * time.Second}
+	mu        sync.Mutex
+	settings  Settings
+	db        DB
+	status    Status
+	dataDir   string
+	lastPing  = time.Now()
+	gotPing   bool
+	livePages int // pagine aperte adesso, vedi /api/live
+	baseURL   = "http://" + listenAddr + "/"
+	client    = &http.Client{Timeout: 25 * time.Second}
 )
 
 func defaultSettings() Settings {
@@ -138,7 +139,9 @@ func defaultSettings() Settings {
 	}
 }
 
-func initDataDir() {
+// setDataDir: %APPDATA%\HAM-RADAR su Windows, ~/Library/Application Support/HAM-RADAR sul Mac,
+// ~/.config/HAM-RADAR su Linux e BSD.
+func setDataDir() {
 	base := os.Getenv("APPDATA")
 	if base == "" {
 		base, _ = os.UserConfigDir()
@@ -147,8 +150,12 @@ func initDataDir() {
 		base = "."
 	}
 	dataDir = filepath.Join(base, appName)
-	os.MkdirAll(dataDir, 0o755)
-	if f, err := os.OpenFile(filepath.Join(dataDir, "hamradar.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o644); err == nil {
+}
+
+func initDataDir() {
+	setDataDir()
+	os.MkdirAll(dataDir, 0o700)
+	if f, err := os.OpenFile(filepath.Join(dataDir, "hamradar.log"), os.O_CREATE|os.O_WRONLY|os.O_TRUNC, 0o600); err == nil {
 		log.SetOutput(f)
 	}
 }
@@ -178,7 +185,8 @@ func writeJSONFile(name string, v any) error {
 		return err
 	}
 	tmp := filepath.Join(dataDir, name+".tmp")
-	if err := os.WriteFile(tmp, b, 0o644); err != nil {
+	// (Claude) 0600: settings.json può contenere il token GitHub, su Linux e Mac non va reso leggibile agli altri utenti
+	if err := os.WriteFile(tmp, b, 0o600); err != nil {
 		return err
 	}
 	return os.Rename(tmp, filepath.Join(dataDir, name))
@@ -637,6 +645,31 @@ func handlers() *http.ServeMux {
 		mu.Unlock()
 		writeJSON(w, map[string]bool{"ok": true})
 	})
+	// (Claude, 29/12/2026) Connessione tenuta aperta dalla pagina. I browser rallentano i timer delle
+	// finestre ridotte a icona (un giro al minuto), quindi con il solo ping ogni 15 s il programma
+	// si chiudeva da solo dopo qualche minuto e la scansione periodica non partiva.
+	mux.HandleFunc("/api/live", func(w http.ResponseWriter, r *http.Request) {
+		fl, ok := w.(http.Flusher)
+		if !ok {
+			http.Error(w, "non supportato", 500)
+			return
+		}
+		mu.Lock()
+		livePages++
+		lastPing, gotPing = time.Now(), true
+		mu.Unlock()
+		defer func() {
+			mu.Lock()
+			livePages--
+			lastPing = time.Now()
+			mu.Unlock()
+		}()
+		w.Header().Set("Content-Type", "text/event-stream")
+		w.Header().Set("Cache-Control", "no-store")
+		io.WriteString(w, ": ok\n\n")
+		fl.Flush()
+		<-r.Context().Done()
+	})
 	mux.HandleFunc("/api/status", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
 		defer mu.Unlock()
@@ -644,9 +677,10 @@ func handlers() *http.ServeMux {
 	})
 	mux.HandleFunc("/api/items", func(w http.ResponseWriter, r *http.Request) {
 		mu.Lock()
-		out := make([]*Item, 0, len(db.Items))
+		// (Claude) copie, non puntatori: durante una scansione i dati cambiano mentre si scrive la risposta
+		out := make([]Item, 0, len(db.Items))
 		for _, it := range db.Items {
-			out = append(out, it)
+			out = append(out, *it)
 		}
 		mu.Unlock()
 		sort.Slice(out, func(i, j int) bool { return out[i].FirstSeen.After(out[j].FirstSeen) })
@@ -674,8 +708,9 @@ func handlers() *http.ServeMux {
 		settings = defaultSettings()
 		settings.GitHubToken = tok
 		saveSettings()
+		s := settings
 		mu.Unlock()
-		writeJSON(w, settings)
+		writeJSON(w, s)
 	})
 	mux.HandleFunc("/api/scan", func(w http.ResponseWriter, r *http.Request) {
 		go runScan()
@@ -760,8 +795,7 @@ func handlers() *http.ServeMux {
 		writeJSON(w, map[string]bool{"ok": true})
 	})
 	mux.HandleFunc("/api/datadir", func(w http.ResponseWriter, r *http.Request) {
-		cmd := exec.Command("explorer", dataDir)
-		cmd.Start()
+		openFolder(dataDir)
 		writeJSON(w, map[string]string{"dir": dataDir})
 	})
 	mux.HandleFunc("/api/quit", func(w http.ResponseWriter, r *http.Request) {
@@ -778,51 +812,80 @@ func shutdown() {
 	os.Exit(0)
 }
 
-func findEdge() string {
-	for _, k := range []string{"ProgramFiles(x86)", "ProgramFiles", "LOCALAPPDATA"} {
-		if d := os.Getenv(k); d != "" {
-			p := filepath.Join(d, "Microsoft", "Edge", "Application", "msedge.exe")
-			if _, err := os.Stat(p); err == nil {
-				return p
-			}
-		}
-	}
-	return ""
-}
-
-func openAppWindow(u string) {
-	if edge := findEdge(); edge != "" {
-		prof := filepath.Join(dataDir, "edge-profile")
-		cmd := exec.Command(edge, "--app="+u, "--user-data-dir="+prof, "--window-size=1350,880",
-			"--no-first-run", "--no-default-browser-check", "--disable-features=Translate")
-		if cmd.Start() == nil {
+// localOnly (Claude, 29/12/2026): risponde solo alla pagina del programma. Senza questo controllo
+// un sito qualsiasi aperto nel browser poteva mandare comandi (chiudi, azzera archivio) e,
+// con un trucco sul DNS, leggere il token GitHub.
+func localOnly(h http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		host, _, err := net.SplitHostPort(r.Host)
+		if err != nil || (host != "127.0.0.1" && host != "localhost") {
+			http.Error(w, "accesso negato", http.StatusForbidden)
 			return
 		}
-	}
-	openInBrowser(u)
+		if strings.HasPrefix(r.URL.Path, "/api/") {
+			site := r.Header.Get("Sec-Fetch-Site")
+			origin := r.Header.Get("Origin")
+			if (site != "" && site != "same-origin" && site != "none") || (origin != "" && origin != "http://"+r.Host) {
+				http.Error(w, "accesso negato", http.StatusForbidden)
+				return
+			}
+		}
+		h.ServeHTTP(w, r)
+	})
 }
 
-func openInBrowser(u string) {
-	cmd := exec.Command("rundll32", "url.dll,FileProtocolHandler", u)
-	cmd.Start()
+// alreadyRunning dice se sulla porta risponde un altro HAM-RADAR e non un programma diverso.
+func alreadyRunning(base string) bool {
+	c := &http.Client{Timeout: 3 * time.Second, Transport: &http.Transport{}} // senza proxy
+	resp, err := c.Get(base + "api/status")
+	if err != nil {
+		return false
+	}
+	defer resp.Body.Close()
+	var st Status
+	return json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&st) == nil && st.Version != ""
+}
+
+func shouldQuit() bool {
+	return gotPing && livePages == 0 && time.Since(lastPing) > 45*time.Second && !status.Running
 }
 
 func main() {
-	initDataDir()
-	ln, err := net.Listen("tcp", listenAddr)
-	if err != nil {
-		openAppWindow("http://" + listenAddr + "/")
+	if len(os.Args) > 1 && (os.Args[1] == "--version" || os.Args[1] == "--versione") {
+		fmt.Println(appName, appVersion)
 		return
 	}
+	if detachFromBundle() {
+		return
+	}
+	ln, err := net.Listen("tcp", listenAddr)
+	if err != nil {
+		if alreadyRunning(baseURL) {
+			setDataDir()
+			openAppWindow(baseURL)
+			return
+		}
+		// (Claude) porta occupata da un altro programma: se ne usa una libera
+		if ln, err = net.Listen("tcp", "127.0.0.1:0"); err != nil {
+			fmt.Fprintln(os.Stderr, appName+":", err)
+			os.Exit(1)
+		}
+		baseURL = "http://" + ln.Addr().String() + "/"
+	}
+	initDataDir()
 	loadAll()
 	addLog("%s %s avviato — dati in %s", appName, appVersion, dataDir)
-	srv := &http.Server{Handler: handlers()}
+	srv := &http.Server{Handler: localOnly(handlers())}
 	go func() {
 		if err := srv.Serve(ln); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Println(err)
 		}
 	}()
-	openAppWindow("http://" + listenAddr + "/")
+	fmt.Println(appName, appVersion, "→", baseURL)
+	stop := make(chan os.Signal, 1)
+	notifyStop(stop)
+	go func() { <-stop; shutdown() }()
+	openAppWindow(baseURL)
 
 	go func() {
 		mu.Lock()
@@ -846,7 +909,7 @@ func main() {
 	for {
 		time.Sleep(5 * time.Second)
 		mu.Lock()
-		quit := gotPing && time.Since(lastPing) > 45*time.Second && !status.Running
+		quit := shouldQuit()
 		mu.Unlock()
 		if quit {
 			shutdown()

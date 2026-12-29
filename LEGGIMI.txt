@@ -1,18 +1,34 @@
-HAM-RADAR 1.0 — scopritore di nuovo software radioamatoriale
+HAM-RADAR 1.1 — scopritore di nuovo software radioamatoriale
 =============================================================
-Avvio: doppio clic su HAM-RADAR.exe (Windows 10/11, nessuna installazione).
-Si apre una finestra Edge in modalità app; chiudendola il programma termina da solo
-(entro ~45 s, oppure subito col pulsante «Esci»).
+Costantino Cerrotta IC8TEM — ic8tem@gmail.com
+
+Avvio
+  Windows   doppio clic su HAM-RADAR.exe (nessuna installazione)
+  Mac       trascinare HAM-RADAR.app in Applicazioni e aprirla. Al primo avvio macOS la blocca perché
+            non è firmata: Impostazioni di Sistema > Privacy e sicurezza > «Apri comunque»
+  Linux     installare il pacchetto .deb o .rpm, oppure dal .tar.gz lanciare ./installa.sh
+            (per togliere quest'ultimo: ./installa.sh --rimuovi); poi «HAM-RADAR» nel menu
+  BSD       dal .tar.gz, ./installa.sh (sperimentale, non verificato)
+
+Si apre una finestra senza barre con Edge, Chrome, Chromium, Brave o Vivaldi; se non c'è nessuno di questi
+si apre una scheda del browser predefinito. Chiudendola il programma termina da solo entro circa 45 s
+(o alla fine della scansione in corso), oppure subito col pulsante «Esci».
 
 Fonti: GitHub, GitLab, Codeberg, Bing, DuckDuckGo.
 Categorie predefinite (modificabili in Impostazioni): modi digitali, rotori, CAT, decoder CW, log contest.
 Novità segnate in rosso; «visto», «★ preferito», «ignora»; esportazione CSV (separatore ;).
 
-Dati e impostazioni: %APPDATA%\HAM-RADAR  (settings.json, items.json, hamradar.log)
+Dati e impostazioni (settings.json, items.json, hamradar.log)
+  Windows   %APPDATA%\HAM-RADAR
+  Mac       ~/Library/Application Support/HAM-RADAR
+  Linux/BSD ~/.config/HAM-RADAR
+Per portare l'archivio da un PC a un altro, a programma chiuso, copiare settings.json e items.json.
 
 Senza token GitHub una scansione completa richiede ~5 minuti (limite 10 ricerche/min).
 Con un token (github.com > Settings > Developer settings > Personal access tokens,
 nessun permesso) scende a ~2 minuti.
 
-Compilazione dal sorgente (Go 1.22+):
-  go build -trimpath -ldflags "-s -w -H windowsgui" -o HAM-RADAR.exe .
+Compilazione dal sorgente (Go 1.20 o successivo, nessuna libreria esterna):
+  go build -trimpath -ldflags "-s -w" -o ham-radar .
+  (su Windows: -ldflags "-s -w -H windowsgui" -o HAM-RADAR.exe)
+Tutti i pacchetti: vedi pacchetti/crea.sh

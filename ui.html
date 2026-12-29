@@ -2,6 +2,7 @@
 <html lang="it">
 <head>
 <meta charset="utf-8">
+<meta name="google" content="notranslate">
 <title>HAM-RADAR — nuovo software radioamatoriale</title>
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <style>
@@ -136,6 +137,11 @@ main{padding:0 16px 30px}
 </div></div>
 
 <script>
+// (Claude, 29/12/2026) la finestra resta sempre dentro lo schermo: se è più grande viene ridotta
+function fitScreen(){const s=screen,L=s.availLeft||0,T=s.availTop||0,w=Math.min(outerWidth,s.availWidth),h=Math.min(outerHeight,s.availHeight);
+  const x=Math.max(L,Math.min(screenX,L+s.availWidth-w)),y=Math.max(T,Math.min(screenY,T+s.availHeight-h));
+  try{if(w<outerWidth||h<outerHeight)resizeTo(w,h);if(x!==screenX||y!==screenY)moveTo(x,y)}catch(e){}}
+if(matchMedia('(display-mode: standalone)').matches)setTimeout(fitScreen,300);
 let items=[], S=null, tab='all', wasRunning=false;
 const $=id=>document.getElementById(id);
 const esc=s=>(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
@@ -165,11 +171,11 @@ function render(){
   if(!L.length){$('list').innerHTML=`<div class="empty">${items.length?'Nessun elemento con questi filtri.':'Archivio vuoto — premi «Scansiona ora».'}</div>`;return}
   $('list').innerHTML=L.slice(0,1500).map(i=>`
    <div class="card ${i.new?'isnew':''} ${i.favorite?'isfav':''}">
-     <div><a class="t" onclick="openUrl('${esc(i.id)}')">${esc(i.title||i.url)}</a><div class="u">${esc(i.url)}</div></div>
+     <div><a class="t" data-id="${esc(i.id)}" onclick="openUrl(this.dataset.id)">${esc(i.title||i.url)}</a><div class="u">${esc(i.url)}</div></div>
      <div class="acts">
-       ${i.new?`<button class="small" onclick="mark('seen','${esc(i.id)}')">visto</button>`:''}
-       <button class="small" title="preferito" onclick="mark('${i.favorite?'unfav':'fav'}','${esc(i.id)}')">${i.favorite?'★':'☆'}</button>
-       <button class="small" onclick="mark('${i.ignored?'unignore':'ignore'}','${esc(i.id)}')">${i.ignored?'ripristina':'ignora'}</button>
+       ${i.new?`<button class="small" data-id="${esc(i.id)}" onclick="mark('seen',this.dataset.id)">visto</button>`:''}
+       <button class="small" title="preferito" data-id="${esc(i.id)}" onclick="mark('${i.favorite?'unfav':'fav'}',this.dataset.id)">${i.favorite?'★':'☆'}</button>
+       <button class="small" data-id="${esc(i.id)}" onclick="mark('${i.ignored?'unignore':'ignore'}',this.dataset.id)">${i.ignored?'ripristina':'ignora'}</button>
      </div>
      ${i.description?`<div class="d">${esc(i.description)}</div>`:''}
      <div class="meta">
@@ -199,6 +205,7 @@ async function poll(){
 }
 function toggleLog(){$('logbox').classList.toggle('on')}
 async function quitApp(){if(confirm('Chiudere HAM-RADAR?')){await api('/api/quit');window.close();document.body.innerHTML='<div class="empty">Programma chiuso. Puoi chiudere questa finestra.</div>'}}
+// (Claude, 29/12/2026) gli id dei risultati passano da data-id: un indirizzo con un apostrofo non rompe più i pulsanti né può eseguire codice
 // impostazioni
 function lines(a){return (a||[]).join('\n')} function unl(s){return s.split('\n').map(x=>x.trim()).filter(Boolean)}
 function openSettings(){
@@ -224,6 +231,9 @@ async function saveSettings(){
 async function resetSettings(){if(confirm('Ripristinare categorie e impostazioni predefinite? (il token resta)')){S=await api('/api/settings/reset',{});openSettings()}}
 async function clearArchive(){if(confirm('Cancellare tutti i risultati salvati? Preferiti e ignorati vengono conservati.')){await api('/api/clear',{});items=await api('/api/items');buildTabs();render()}}
 function openData(){fetch('/api/datadir')}
+// (Claude, 29/12/2026) connessione sempre aperta: tiene vivo il programma anche con la finestra ridotta a icona
+let live;function keepLive(){if(!live||live.readyState===2)live=new EventSource('/api/live')}
+keepLive();setInterval(keepLive,5000);
 loadAll();poll();setInterval(poll,1500);setInterval(()=>fetch('/api/ping'),15000);fetch('/api/ping');
 </script>
 </body>
