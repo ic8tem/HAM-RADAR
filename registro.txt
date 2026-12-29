@@ -1,0 +1,7 @@
+17:04:53  HAM-RADAR 1.1.0 avviato — dati in /home/runner/.config/HAM-RADAR
+17:04:58  Scansione avviata: 147 ricerche, finestra 30 giorni (dal 2026-11-29)
+17:04:58  ⚠ DuckDuckGo: FT8 FT4 software new release → limite: DuckDuckGo chiede una verifica, riprovare più tardi
+17:04:58    sorgente ddg sospesa per questa scansione
+17:04:58  ⚠ Codeberg: ft8 → limite richieste raggiunto (HTTP 429)
+17:04:58    sorgente codeberg sospesa per questa scansione
+17:09:37  Scansione completata in 4m38s: 627 novità
