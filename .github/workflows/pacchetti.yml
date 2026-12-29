@@ -15,7 +15,7 @@ jobs:
   test:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest]   # il test su Mac è nel lavoro "mac"
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v5
@@ -40,24 +40,9 @@ jobs:
       - uses: actions/upload-artifact@v4
         with: { name: pacchetti-linux, path: dist/ }
 
-  mac:
-    if: github.event_name == 'workflow_dispatch' || github.ref == 'refs/heads/release'
-    needs: test
-    runs-on: macos-latest
-    steps:
-      - uses: actions/checkout@v5
-      - uses: actions/setup-go@v6
-        with: { go-version: '1.27.x', cache: false }
-      - run: bash pacchetti/crea.sh mac
-      - uses: actions/setup-go@v6
-        with: { go-version: '1.20.14', cache: false }
-      - run: bash pacchetti/crea.sh mac-vecchi
-      - uses: actions/upload-artifact@v4
-        with: { name: pacchetti-mac, path: dist/ }
-
   release:
     if: github.ref == 'refs/heads/release'
-    needs: [linux, mac]
+    needs: linux
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -69,5 +54,42 @@ jobs:
       - run: |
           VER=$(sed -n 's/^[[:space:]]*appVersion = "\(.*\)"/\1/p' main.go)
           gh release create "v$VER" dist/* --target "$GITHUB_SHA" --title "HAM-RADAR $VER" --notes-file .github/note-release.md
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  # Separato: quando i Mac di GitHub sono occupati non blocca gli altri pacchetti; aggiunge le app alla release già uscita.
+  mac:
+    if: always() && needs.linux.result == 'success' && (needs.release.result == 'success' || github.event_name == 'workflow_dispatch')
+    needs: [linux, release]
+    runs-on: macos-15-intel
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.27.x', cache: false }
+      - run: go test ./...
+      - run: bash pacchetti/crea.sh mac
+      - name: Prova di avvio dell'app
+        run: |
+          mkdir /tmp/p && cd /tmp/p && unzip -q "$GITHUB_WORKSPACE"/dist/*-mac-intel.zip
+          codesign --verify --deep --strict -v HAM-RADAR.app
+          open HAM-RADAR.app
+          for i in $(seq 20); do sleep 2; curl -sf http://127.0.0.1:47844/api/status && break; done
+          curl -sf http://127.0.0.1:47844/api/status | grep '"version"'
+          ps ax | grep -- '[-]-app=' | head -2 | cut -c1-200
+          curl -s http://127.0.0.1:47844/api/quit
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.20.14', cache: false }
+      - run: bash pacchetti/crea.sh mac-vecchi
+      - uses: actions/upload-artifact@v4
+        with: { name: pacchetti-mac, path: dist/ }
+      - name: Aggiunge le app alla release
+        if: github.ref == 'refs/heads/release'
+        run: |
+          V=v$(sed -n 's/^[[:space:]]*appVersion = "\(.*\)"/\1/p' main.go)
+          cd dist && gh release download "$V" -p SHA256SUMS.txt -D /tmp
+          shasum -a 256 *.zip >> /tmp/SHA256SUMS.txt
+          gh release upload "$V" *.zip /tmp/SHA256SUMS.txt --clobber
         env:
           GH_TOKEN: ${{ github.token }}
