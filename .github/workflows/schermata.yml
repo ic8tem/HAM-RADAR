@@ -1,0 +1,37 @@
+name: Schermata
+# Scansione vera su Linux e schermata del programma, salvate nel ramo "schermata".
+on: workflow_dispatch
+permissions:
+  contents: write
+jobs:
+  schermata:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-go@v6
+        with: { go-version: '1.27.x', cache: false }
+      - run: go build -o /tmp/ham-radar .
+      - run: sudo apt-get update && sudo apt-get install -y xvfb openbox imagemagick
+      - name: Scansione e schermata
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p ~/.config out
+          cat > /tmp/giro.sh <<'S'
+          openbox & sleep 1
+          /tmp/ham-radar & sleep 6
+          U=http://127.0.0.1:47844
+          curl -s $U/api/settings | jq --arg t "$TOKEN" '.githubToken=$t' | curl -s -o /dev/null -H 'Content-Type: application/json' -d @- $U/api/settings
+          for i in $(seq 100); do sleep 6; [ "$(curl -s $U/api/status | jq .running)" = false ] && break; done
+          sleep 3
+          curl -s $U/api/status | jq -r '.log[]' > out/registro.txt
+          curl -s $U/api/items | jq -r 'group_by(.source)[]|"\(.[0].source): \(length)"' > out/fonti.txt
+          import -window root out/schermata.png
+          curl -s $U/api/quit
+          S
+          xvfb-run -s '-screen 0 1360x860x24' bash /tmp/giro.sh
+          cat out/fonti.txt out/registro.txt
+      - run: |
+          cd out && git init -q -b schermata && git add . 
+          git -c user.name=github-actions -c user.email=41898282+github-actions[bot]@users.noreply.github.com commit -qm "Schermata"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}" schermata
