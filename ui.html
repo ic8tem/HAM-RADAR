@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<title>HAM-RADAR — nuovo software radioamatoriale</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<style>
+:root{
+  --bg:#0f1418; --panel:#161d23; --panel2:#1c252c; --line:#26323b; --text:#dbe4ea; --mute:#8a9aa6;
+  --acc:#3fb6a8; --acc2:#e0a43a; --new:#e05a4f; --fav:#f2c94c; --ok:#5cc46f;
+}
+*{box-sizing:border-box}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.45 "Segoe UI",system-ui,sans-serif}
+button{font:inherit;color:var(--text);background:var(--panel2);border:1px solid var(--line);border-radius:6px;padding:6px 12px;cursor:pointer}
+button:hover{border-color:var(--acc)}
+button.primary{background:var(--acc);color:#04201c;border-color:var(--acc);font-weight:600}
+button.primary:disabled{opacity:.5;cursor:default}
+button.small{padding:2px 8px;font-size:12px}
+input,select,textarea{font:inherit;color:var(--text);background:#0b1013;border:1px solid var(--line);border-radius:6px;padding:6px 8px}
+textarea{width:100%;resize:vertical;font-family:Consolas,monospace;font-size:12.5px}
+header{display:flex;align-items:center;gap:14px;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+.logo{display:flex;align-items:center;gap:10px;font-weight:700;letter-spacing:.5px}
+.logo svg{width:30px;height:30px}
+.logo small{display:block;font-weight:400;color:var(--mute);font-size:11px;letter-spacing:0}
+.spacer{flex:1}
+#prog{width:240px}
+.bar{height:6px;background:#0b1013;border-radius:3px;overflow:hidden;border:1px solid var(--line)}
+.bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--acc),var(--acc2));transition:width .3s}
+#progtxt{font-size:11.5px;color:var(--mute);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-top:3px}
+nav{display:flex;gap:4px;padding:8px 16px 0;background:var(--panel);border-bottom:1px solid var(--line);flex-wrap:wrap}
+nav button{border-radius:6px 6px 0 0;border-bottom:none;background:transparent;color:var(--mute)}
+nav button.on{background:var(--bg);color:var(--text);border-color:var(--line)}
+nav .cnt{display:inline-block;min-width:18px;padding:0 5px;margin-left:5px;border-radius:9px;background:var(--line);font-size:11px;text-align:center}
+nav .cnt.n{background:var(--new);color:#fff}
+.tools{display:flex;gap:8px;align-items:center;padding:10px 16px;flex-wrap:wrap}
+.tools input[type=search]{width:260px}
+main{padding:0 16px 30px}
+.card{display:grid;grid-template-columns:1fr auto;gap:4px 12px;background:var(--panel);border:1px solid var(--line);border-left:3px solid var(--line);border-radius:8px;padding:10px 12px;margin-bottom:8px}
+.card.isnew{border-left-color:var(--new)}
+.card.isfav{border-left-color:var(--fav)}
+.card .t{font-weight:600;font-size:15px;color:#e9f2f7;text-decoration:none;cursor:pointer;word-break:break-word}
+.card .t:hover{color:var(--acc)}
+.card .u{color:var(--mute);font-size:12px;word-break:break-all}
+.card .d{grid-column:1/3;color:#b9c6cf}
+.meta{grid-column:1/3;display:flex;gap:8px;flex-wrap:wrap;font-size:12px;color:var(--mute)}
+.tag{padding:1px 7px;border-radius:10px;background:var(--panel2);border:1px solid var(--line)}
+.tag.src{color:var(--acc)} .tag.newt{background:var(--new);border-color:var(--new);color:#fff;font-weight:600}
+.acts{display:flex;gap:4px;align-items:flex-start}
+.empty{color:var(--mute);text-align:center;padding:60px 0}
+#logbox{position:fixed;right:0;bottom:0;width:560px;max-width:100%;height:260px;background:#0b1013;border:1px solid var(--line);border-radius:8px 0 0 0;display:none;flex-direction:column}
+#logbox.on{display:flex}
+#logbox .h{display:flex;justify-content:space-between;padding:6px 10px;border-bottom:1px solid var(--line);color:var(--mute)}
+#logtxt{flex:1;overflow:auto;padding:6px 10px;font:12px Consolas,monospace;white-space:pre-wrap;color:#a8b8c2}
+.modal{position:fixed;inset:0;background:rgba(0,0,0,.55);display:none;align-items:flex-start;justify-content:center;overflow:auto;padding:30px 10px}
+.modal.on{display:flex}
+.dlg{background:var(--panel);border:1px solid var(--line);border-radius:10px;width:900px;max-width:100%;padding:18px 20px}
+.dlg h2{margin:0 0 12px;font-size:18px}
+.dlg h3{margin:18px 0 8px;font-size:14px;color:var(--acc)}
+.row{display:flex;gap:16px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.row label{display:flex;gap:6px;align-items:center}
+.catbox{border:1px solid var(--line);border-radius:8px;padding:10px;margin:8px 0;background:var(--panel2)}
+.catbox .grid{display:grid;grid-template-columns:1fr 1fr 1fr;gap:10px}
+.catbox .grid div>span{display:block;font-size:12px;color:var(--mute);margin-bottom:3px}
+.hint{font-size:12px;color:var(--mute)}
+.foot{display:flex;gap:8px;justify-content:flex-end;margin-top:16px}
+</style>
+</head>
+<body>
+<header>
+  <div class="logo">
+    <svg viewBox="0 0 32 32" fill="none" stroke="#3fb6a8" stroke-width="2"><circle cx="16" cy="16" r="13"/><circle cx="16" cy="16" r="8" opacity=".6"/><circle cx="16" cy="16" r="3" fill="#3fb6a8"/><path d="M16 16 L27 8" stroke="#e0a43a"/></svg>
+    <div>HAM-RADAR<small>software nuovo per radioamatori · <span id="ver"></span></small></div>
+  </div>
+  <div class="spacer"></div>
+  <div id="prog"><div class="bar"><i id="bari"></i></div><div id="progtxt">—</div></div>
+  <button class="primary" id="bscan" onclick="scan()">Scansiona ora</button>
+  <button onclick="openSettings()">Impostazioni</button>
+  <button onclick="toggleLog()">Registro</button>
+  <button onclick="quitApp()" title="Chiudi il programma">Esci</button>
+</header>
+<nav id="tabs"></nav>
+<div class="tools">
+  <input type="search" id="q" placeholder="Filtra per testo…" oninput="render()">
+  <select id="fsrc" onchange="render()"><option value="">Tutte le fonti</option></select>
+  <select id="fsort" onchange="render()">
+    <option value="seen">Ordina: trovati di recente</option>
+    <option value="upd">Ordina: aggiornati di recente</option>
+    <option value="stars">Ordina: più stelle</option>
+    <option value="title">Ordina: titolo</option>
+  </select>
+  <label><input type="checkbox" id="fnew" onchange="render()"> solo novità</label>
+  <div class="spacer"></div>
+  <span class="hint" id="countinfo"></span>
+  <button onclick="markAllSeen()">Segna tutto come visto</button>
+  <button onclick="location.href='/api/export.csv'">Esporta CSV</button>
+</div>
+<main id="list"></main>
+
+<div id="logbox"><div class="h"><span>Registro</span><button class="small" onclick="toggleLog()">chiudi</button></div><div id="logtxt"></div></div>
+
+<div class="modal" id="mset"><div class="dlg">
+  <h2>Impostazioni</h2>
+  <h3>Ricerca</h3>
+  <div class="row">
+    <label>Finestra temporale <input type="number" id="sdays" min="1" max="365" style="width:70px"> giorni</label>
+    <label><input type="checkbox" id="sauto"> scansiona all'avvio</label>
+    <label>ripeti ogni <input type="number" id="shours" min="0" max="168" style="width:60px"> ore (0 = mai)</label>
+  </div>
+  <div class="row">
+    <span>Fonti:</span>
+    <label><input type="checkbox" id="sgh"> GitHub</label>
+    <label><input type="checkbox" id="sgl"> GitLab</label>
+    <label><input type="checkbox" id="scb"> Codeberg</label>
+    <label><input type="checkbox" id="sbing"> Web – Bing</label>
+    <label><input type="checkbox" id="sddg"> Web – DuckDuckGo</label>
+  </div>
+  <div class="row" style="align-items:flex-start">
+    <label style="flex:1">Token GitHub (facoltativo)<input type="password" id="stok" style="flex:1" placeholder="ghp_… — aumenta il limite di ricerche da 10 a 30 al minuto"></label>
+  </div>
+  <div class="hint">Il token si crea su github.com → Settings → Developer settings → Personal access tokens (nessun permesso necessario). Resta solo su questo PC.</div>
+  <div class="row" style="align-items:flex-start">
+    <div style="flex:1"><span class="hint">Parole da escludere (una per riga)</span><textarea id="sexcl" rows="3"></textarea></div>
+  </div>
+  <h3>Categorie</h3>
+  <div class="hint">Una query per riga. «Query repository» vale per GitHub, GitLab e Codeberg; «Query web» per Bing e DuckDuckGo. Ogni risultato viene tenuto solo se titolo, descrizione o argomenti contengono almeno una delle «parole di pertinenza».</div>
+  <div id="cats"></div>
+  <button class="small" onclick="addCat()">+ nuova categoria</button>
+  <div class="foot">
+    <button onclick="openData()">Apri cartella dati</button>
+    <button onclick="resetSettings()">Ripristina predefiniti</button>
+    <button onclick="clearArchive()">Azzera archivio</button>
+    <div class="spacer"></div>
+    <button onclick="closeSettings()">Annulla</button>
+    <button class="primary" onclick="saveSettings()">Salva</button>
+  </div>
+</div></div>
+
+<script>
+let items=[], S=null, tab='all', wasRunning=false;
+const $=id=>document.getElementById(id);
+const esc=s=>(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+async function api(p,body){const r=await fetch(p,body?{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)}:{});return r.json()}
+function catName(id){const c=S&&S.categories.find(c=>c.id===id);return c?c.name:id}
+function fmtDate(s){if(!s)return'';const d=new Date(s);return isNaN(d)?s:d.toLocaleDateString('it-IT')}
+
+async function loadAll(){S=await api('/api/settings');items=await api('/api/items');buildTabs();buildSrc();render()}
+function buildTabs(){
+  const tabs=[['all','Tutte']].concat(S.categories.map(c=>[c.id,c.name])).concat([['fav','★ Preferiti'],['ign','Ignorati']]);
+  $('tabs').innerHTML=tabs.map(([id,n])=>{
+    const set=items.filter(i=>id==='fav'?i.favorite:id==='ign'?i.ignored:!i.ignored&&(id==='all'||i.category===id));
+    const nn=set.filter(i=>i.new).length;
+    return `<button class="${tab===id?'on':''}" onclick="tab='${id}';buildTabs();render()">${esc(n)}<span class="cnt ${nn?'n':''}">${nn||set.length}</span></button>`}).join('');
+}
+function buildSrc(){const cur=$('fsrc').value;const srcs=[...new Set(items.map(i=>i.source))].sort();
+  $('fsrc').innerHTML='<option value="">Tutte le fonti</option>'+srcs.map(s=>`<option ${s===cur?'selected':''}>${esc(s)}</option>`).join('')}
+function render(){
+  const q=$('q').value.toLowerCase(), src=$('fsrc').value, onlyNew=$('fnew').checked, so=$('fsort').value;
+  let L=items.filter(i=>tab==='fav'?i.favorite:tab==='ign'?i.ignored:!i.ignored&&(tab==='all'||i.category===tab));
+  if(src)L=L.filter(i=>i.source===src);
+  if(onlyNew)L=L.filter(i=>i.new);
+  if(q)L=L.filter(i=>(i.title+' '+i.description+' '+i.url).toLowerCase().includes(q));
+  const t=s=>{const d=Date.parse(s);return isNaN(d)?0:d};
+  L.sort(so==='upd'?(a,b)=>t(b.updatedAt)-t(a.updatedAt):so==='stars'?(a,b)=>b.stars-a.stars:so==='title'?(a,b)=>a.title.localeCompare(b.title):(a,b)=>(b.new-a.new)||t(b.firstSeen)-t(a.firstSeen));
+  $('countinfo').textContent=`${L.length} elementi`;
+  if(!L.length){$('list').innerHTML=`<div class="empty">${items.length?'Nessun elemento con questi filtri.':'Archivio vuoto — premi «Scansiona ora».'}</div>`;return}
+  $('list').innerHTML=L.slice(0,1500).map(i=>`
+   <div class="card ${i.new?'isnew':''} ${i.favorite?'isfav':''}">
+     <div><a class="t" onclick="openUrl('${esc(i.id)}')">${esc(i.title||i.url)}</a><div class="u">${esc(i.url)}</div></div>
+     <div class="acts">
+       ${i.new?`<button class="small" onclick="mark('seen','${esc(i.id)}')">visto</button>`:''}
+       <button class="small" title="preferito" onclick="mark('${i.favorite?'unfav':'fav'}','${esc(i.id)}')">${i.favorite?'★':'☆'}</button>
+       <button class="small" onclick="mark('${i.ignored?'unignore':'ignore'}','${esc(i.id)}')">${i.ignored?'ripristina':'ignora'}</button>
+     </div>
+     ${i.description?`<div class="d">${esc(i.description)}</div>`:''}
+     <div class="meta">
+       ${i.new?'<span class="tag newt">NUOVO</span>':''}
+       <span class="tag src">${esc(i.source)}</span><span class="tag">${esc(catName(i.category))}</span>
+       ${i.stars?`<span>★ ${i.stars}</span>`:''}${i.language?`<span>${esc(i.language)}</span>`:''}${i.license&&i.license!=='NOASSERTION'?`<span>${esc(i.license)}</span>`:''}
+       ${i.createdAt?`<span>creato ${fmtDate(i.createdAt)}</span>`:''}${i.updatedAt?`<span>aggiornato ${fmtDate(i.updatedAt)}</span>`:''}
+       <span>trovato ${fmtDate(i.firstSeen)}</span><span title="query">«${esc(i.query)}»</span>
+     </div>
+   </div>`).join('');
+}
+function openUrl(id){const i=items.find(x=>x.id===id);if(!i)return;fetch('/api/open?u='+encodeURIComponent(i.url));if(i.new)mark('seen',id)}
+async function mark(action,id){await api('/api/mark',{action,ids:[id]});const i=items.find(x=>x.id===id);
+  if(i){if(action==='seen')i.new=false;if(action==='ignore'){i.ignored=true;i.new=false}if(action==='unignore')i.ignored=false;if(action==='fav')i.favorite=true;if(action==='unfav')i.favorite=false}
+  buildTabs();render()}
+async function markAllSeen(){await api('/api/mark',{action:'seenall',ids:[]});items.forEach(i=>i.new=false);buildTabs();render()}
+async function scan(){await api('/api/scan');poll()}
+async function poll(){
+  const s=await api('/api/status');$('ver').textContent='v'+s.version;
+  $('bscan').disabled=s.running;
+  $('bari').style.width=s.total?(100*s.done/s.total)+'%':(s.running?'5%':'0');
+  $('progtxt').textContent=s.running?`${s.done}/${s.total} · ${s.newFound} nuovi · ${s.current}`:(s.lastScan&&!s.lastScan.startsWith('0001')?'Ultima scansione: '+new Date(s.lastScan).toLocaleString('it-IT'):'Nessuna scansione eseguita');
+  $('logtxt').textContent=(s.log||[]).join('\n');$('logtxt').scrollTop=1e9;
+  if(s.running&&s.done%3===0)items=await api('/api/items'),buildTabs(),buildSrc(),render();
+  if(wasRunning&&!s.running){items=await api('/api/items');buildTabs();buildSrc();render()}
+  wasRunning=s.running;
+}
+function toggleLog(){$('logbox').classList.toggle('on')}
+async function quitApp(){if(confirm('Chiudere HAM-RADAR?')){await api('/api/quit');window.close();document.body.innerHTML='<div class="empty">Programma chiuso. Puoi chiudere questa finestra.</div>'}}
+// impostazioni
+function lines(a){return (a||[]).join('\n')} function unl(s){return s.split('\n').map(x=>x.trim()).filter(Boolean)}
+function openSettings(){
+  $('sdays').value=S.daysBack;$('sauto').checked=S.autoScanStart;$('shours').value=S.autoScanHours;
+  $('sgh').checked=S.useGitHub;$('sgl').checked=S.useGitLab;$('scb').checked=S.useCodeberg;$('sbing').checked=S.useBing;$('sddg').checked=S.useDDG;
+  $('stok').value=S.githubToken||'';$('sexcl').value=lines(S.excludeWords);
+  $('cats').innerHTML=S.categories.map((c,k)=>catHtml(c,k)).join('');$('mset').classList.add('on')}
+function catHtml(c,k){return `<div class="catbox" data-k="${k}">
+  <div class="row"><label><input type="checkbox" class="cen" ${c.enabled?'checked':''}> attiva</label>
+  <input class="cname" value="${esc(c.name)}" style="flex:1"><input class="cid" value="${esc(c.id)}" style="width:90px" title="identificativo">
+  <button class="small" onclick="this.closest('.catbox').remove()">elimina</button></div>
+  <div class="grid"><div><span>Query repository</span><textarea class="crq" rows="6">${esc(lines(c.repoQuery))}</textarea></div>
+  <div><span>Query web</span><textarea class="cwq" rows="6">${esc(lines(c.webQuery))}</textarea></div>
+  <div><span>Parole di pertinenza</span><textarea class="cmw" rows="6">${esc(lines(c.mustAnyOf))}</textarea></div></div></div>`}
+function addCat(){const d=document.createElement('div');d.innerHTML=catHtml({id:'cat'+Date.now()%10000,name:'Nuova categoria',enabled:true},-1);$('cats').appendChild(d.firstElementChild)}
+function closeSettings(){$('mset').classList.remove('on')}
+async function saveSettings(){
+  const cats=[...document.querySelectorAll('.catbox')].map(b=>({id:b.querySelector('.cid').value.trim()||('c'+Math.random().toString(36).slice(2,6)),name:b.querySelector('.cname').value.trim(),
+    enabled:b.querySelector('.cen').checked,repoQuery:unl(b.querySelector('.crq').value),webQuery:unl(b.querySelector('.cwq').value),mustAnyOf:unl(b.querySelector('.cmw').value)}));
+  const ns={...S,daysBack:+$('sdays').value||30,autoScanStart:$('sauto').checked,autoScanHours:+$('shours').value||0,useGitHub:$('sgh').checked,useGitLab:$('sgl').checked,
+    useCodeberg:$('scb').checked,useBing:$('sbing').checked,useDDG:$('sddg').checked,githubToken:$('stok').value.trim(),excludeWords:unl($('sexcl').value),categories:cats};
+  S=await api('/api/settings',ns);closeSettings();buildTabs();render()}
+async function resetSettings(){if(confirm('Ripristinare categorie e impostazioni predefinite? (il token resta)')){S=await api('/api/settings/reset',{});openSettings()}}
+async function clearArchive(){if(confirm('Cancellare tutti i risultati salvati? Preferiti e ignorati vengono conservati.')){await api('/api/clear',{});items=await api('/api/items');buildTabs();render()}}
+function openData(){fetch('/api/datadir')}
+loadAll();poll();setInterval(poll,1500);setInterval(()=>fetch('/api/ping'),15000);fetch('/api/ping');
+</script>
+</body>
+</html>

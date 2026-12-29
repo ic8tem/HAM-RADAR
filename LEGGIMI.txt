@@ -1,0 +1,18 @@
+HAM-RADAR 1.0 — scopritore di nuovo software radioamatoriale
+=============================================================
+Avvio: doppio clic su HAM-RADAR.exe (Windows 10/11, nessuna installazione).
+Si apre una finestra Edge in modalità app; chiudendola il programma termina da solo
+(entro ~45 s, oppure subito col pulsante «Esci»).
+
+Fonti: GitHub, GitLab, Codeberg, Bing, DuckDuckGo.
+Categorie predefinite (modificabili in Impostazioni): modi digitali, rotori, CAT, decoder CW, log contest.
+Novità segnate in rosso; «visto», «★ preferito», «ignora»; esportazione CSV (separatore ;).
+
+Dati e impostazioni: %APPDATA%\HAM-RADAR  (settings.json, items.json, hamradar.log)
+
+Senza token GitHub una scansione completa richiede ~5 minuti (limite 10 ricerche/min).
+Con un token (github.com > Settings > Developer settings > Personal access tokens,
+nessun permesso) scende a ~2 minuti.
+
+Compilazione dal sorgente (Go 1.22+):
+  go build -trimpath -ldflags "-s -w -H windowsgui" -o HAM-RADAR.exe .
