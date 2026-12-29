@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Crea i pacchetti di HAM-RADAR in dist/.
-#   pacchetti/crea.sh              Windows 10/11, Linux (tar.gz, deb, rpm, Slackware) e BSD
+#   pacchetti/crea.sh              Windows 10/11, Linux (tar.gz, deb, rpm, Arch, Slackware) e BSD
 #   pacchetti/crea.sh mac          app per macOS 13 e successivi
 #   pacchetti/crea.sh windows7     Windows 7/8         \ con Go 1.20,
 #   pacchetti/crea.sh mac-vecchi   macOS 10.13-12      / l'ultimo che li supporta
@@ -93,6 +93,29 @@ C
   rpmbuild -bb --quiet --target "$2" --define "_topdir $r/top" --define "_rpmdir $OUT" \
     --define "_rpmfilename ham-radar-$VER-1.%%{ARCH}.rpm" "$r/ham-radar.spec"
 }
+arch() { # nome arch-pacman : pacchetto per Arch, Manjaro, EndeavourOS e per AUR
+  local r="$W/arch-$2" t; root "$1" "$r"; t=$(git log -1 --format=%ct 2>/dev/null || date +%s)
+  cat > "$r/.PKGINFO" <<C
+pkgname = ham-radar
+pkgbase = ham-radar
+pkgver = $VER-1
+pkgdesc = Finds new amateur radio software on the web
+url = https://github.com/ic8tem/HAM-RADAR
+builddate = $t
+packager = Costantino Cerrotta IC8TEM <ic8tem@gmail.com>
+size = $(du -sb "$r/usr" | cut -f1)
+arch = $2
+license = ${LICENZA:-custom}
+depend = ca-certificates
+depend = xdg-utils
+optdepend = chromium: finestra senza barre / window without browser bars
+C
+  find "$r" -exec touch -h -d "@$t" {} +
+  (cd "$r"
+   LANG=C bsdtar -czf .MTREE --format=mtree --uid 0 --gid 0 --uname root --gname root \
+     --options='!all,use-set,type,uid,gid,mode,time,size,md5,sha256,link' .PKGINFO usr
+   LANG=C bsdtar -cf - --uid 0 --gid 0 --uname root --gname root .PKGINFO .MTREE usr | zstd -q -19 -f -o "$OUT/ham-radar-$VER-1-$2.pkg.tar.zst")
+}
 slack() { # nome arch-slackware
   local r="$W/slk-$2"; root "$1" "$r"; mkdir -p "$r/install"
   { echo "ham-radar: ham-radar (finds new amateur radio software on the web)"; for _ in 1 2 3 4 5 6 7 8 9 10; do echo "ham-radar:"; done; } > "$r/install/slack-desc"
@@ -127,6 +150,7 @@ mac)
   unix netbsd-amd64 netbsd amd64 ""
   deb linux-x64 amd64;  deb linux-x86 i386;  deb linux-arm64 arm64;   deb linux-arm armhf
   rpm linux-x64 x86_64; rpm linux-x86 i686;  rpm linux-arm64 aarch64; rpm linux-arm armv7hl
+  arch linux-x64 x86_64; arch linux-arm64 aarch64
   slack linux-x64 x86_64; slack linux-x86 i586; slack linux-arm64 aarch64; slack linux-arm arm
   ;;
 *) echo "uso: $0 [mac|windows7|mac-vecchi]" >&2; exit 2 ;;
